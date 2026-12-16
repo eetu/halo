@@ -1,36 +1,17 @@
-# vite_react_template
+# halo frontend
 
-## Installation
+This folder holds the dashboard's interface, a React app built with Vite. The
+[main README](../README.md#try-it) shows how to run it together with the backend.
 
-```bash
-yarn install
+Both test suites need a browser. Download it once, from this folder:
+
+```sh
+node .yarn/releases/yarn-*.cjs playwright install chromium
 ```
 
-## Development
+Then run the tests from the root of the repository:
 
-Start development server
-
-```bash
-yarn dev
-```
-
-## Testing
-
-### vitest
-
-Runnin tests
-
-```bash
-yarn test
-```
-
-### e2e tests
-
-Running tests
-
-```bash
-# before first run
-yarn playwright install
-
-yarn test:e2e
+```sh
+just test   # unit and component tests, and the backend's tests
+just e2e    # starts the dev server and opens the page in Chromium
 ```

@@ -13,7 +13,8 @@ frontend/        Vite + React 19 + Emotion; views are switched by App.tsx state,
                  not a router
 justfile         task runner — `just dev` runs backend (bacon) + frontend together
 scripts/         compare-pv-forecast.py (PV model cross-check) + misc
-documentation/   design notes
+documentation/   user docs: setup, views, configuration, pv-forecast; notes on the
+                 FMI and SolisCloud APIs
 .claude/skills/  halo-app-design skill (visual language, brand)
 ```
 
@@ -25,7 +26,9 @@ Per-area instructions in `backend/CLAUDE.md` and `frontend/CLAUDE.md`.
   forward-auth, no `DEV_AUTH`. Don't add per-user state; `user_settings` is a
   single global row (`id=1`).
 - **SQLite + WAL, single `Mutex<Connection>`.** Tables: `sensor_readings`,
-  `solis_readings`, `pv_forecast_points`, `user_settings`.
+  `solis_readings`, `pv_forecast_points`, `user_settings`, and `reserve_profit` /
+  `reserve_fee` / `reserve_meta`, which an external updater writes and halo only
+  reads.
 - **Background loops.** Sensor temps recorded every 5 min; SolisCloud polled
   every 5 min (offline `status=2` skipped so gaps stay visible); PV output
   modelled from the FMI radiation forecast every 3 h in `backend/src/pv/forecast/`
@@ -36,8 +39,8 @@ Per-area instructions in `backend/CLAUDE.md` and `frontend/CLAUDE.md`.
   `scripts/compare-pv-forecast.py` diffs the model against
   [fmi-pv-forecast-runner](../fmi-pv-forecast-runner), the Python implementation
   it was ported from, without either touching the database.
-- **History retention.** Pruned per `HALO_HISTORY_RETENTION_DAYS` (default 0 =
-  disabled).
+- **History retention.** Pruned per `HALO_HISTORY_RETENTION_DAYS`. The default 0
+  turns off the sensor and Solis recording loops altogether, not just pruning.
 - **Hue events.** `GET /api/hue/events` is an SSE stream off a broadcast channel
   — live bridge-state pushes, not polling.
 - **Motion units.** The motion tab lists what each motion automation listens
@@ -64,11 +67,23 @@ Per-area instructions in `backend/CLAUDE.md` and `frontend/CLAUDE.md`.
 - Backend `:3000` (`PORT`); needs `backend/.env` with at least
   `HUE_BRIDGE_ADDRESS` / `HUE_BRIDGE_USER` (pair via `POST /api/hue/pair`).
   Alone: `cd backend && bacon` (or `cargo run`).
-- Frontend dev `:5173` (`yarn dev`); Vite proxies `/api`, `/hue/events`,
-  `/status` to `:3000`.
-- Key env: `SOLIS_KEY_ID/SECRET/STATION_ID`, `TOMORROW_IO_API_KEY` (fallback
-  weather), `HUE_ROOM_TYPES` (JSON), `HALO_DB_PATH`, `STATIC_DIR`. See
-  `backend/src/settings.rs`.
+- Frontend dev `:5173` (`yarn dev`); Vite proxies `/api` to `:3000`.
+- Env: `documentation/configuration.md` lists it all; `backend/src/settings.rs`
+  is the source. JSON values such as `HUE_ROOM_TYPES` need single quotes in
+  `.env`: dotenvy stops at the first line it can't parse, and the error is
+  dropped, so every later variable silently stays unset.
+- `frontend/src/components/TomorrowWeatherBox.tsx` and `/api/weather/tomorrow`
+  exist, but no view mounts the component.
+- The flow diagram's full-brightness levels (`PV_NAMEPLATE_KW`, `BATTERY_MAX_KW`
+  in `Energy/Flow.tsx`) are this house's, hardcoded.
+- Screenshots in `documentation/screenshots/` are taken with `?demo=1`, which
+  replaces sensor, room and device names but not the radar map's position.
+
+## Not built yet
+
+- Per-light counts on the light groups (`4 / 4`)
+- More than one SolisCloud station
+- Push notifications for low batteries and inverter alarms
 
 ## Out of scope (for now)
 

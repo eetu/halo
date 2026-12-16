@@ -2,7 +2,11 @@
 
 Version: V2.0.3  
 Base URL: `https://www.soliscloud.com:13333`  
-Credentials: stored as `SOLIS_KEY_ID` / `SOLIS_KEY_SECRET` secrets
+Credentials: `SOLIS_KEY_ID` and `SOLIS_KEY_SECRET` in [halo's settings](configuration.md#solar)
+
+halo calls only [`stationDetail`](#post-v1apistationdetail), for the station in
+`SOLIS_STATION_ID`. The other endpoints are notes for features that may come later, except
+[`userStationList`](#post-v1apiuserstationlist), which you need once to find the station's ID.
 
 ---
 
@@ -32,7 +36,7 @@ sign = Base64(HmacSHA1(keySecret,
 ```json
 { "success": true, "code": "0", "msg": "success", "data": { ... } }
 ```
-`code: "0"` = success. See Appendix 1 in the PDF for error codes.
+`code: "0"` = success. Appendix 1 of SolisCloud's PDF for this API version lists the error codes.
 
 **Rate limit:** 2 requests/sec for all endpoints.  
 **Data refresh:** every 5 minutes.
@@ -56,8 +60,8 @@ Key response fields per station record:
 |---|---|
 | `id` | Station ID (needed for subsequent calls) |
 | `stationName` | Human-readable name |
-| `power` / `powerStr` | Current output power (e.g. `5.2 kW`) |
-| `dayEnergy` / `dayEnergyStr` | Today's generation (e.g. `12.4 kWh`) |
+| `power` / `powerStr` | Current output power and its unit (e.g. `5.2` and `kW`) |
+| `dayEnergy` / `dayEnergyStr` | Today's generation and its unit (e.g. `12.4` and `kWh`) |
 | `monthEnergy` / `yearEnergy` | Monthly / yearly generation |
 | `allEnergy` / `allEnergyStr` | Lifetime generation |
 | `capacity` / `capacityStr` | Installed capacity |
@@ -67,7 +71,7 @@ Key response fields per station record:
 | `batteryTodayDischargeEnergy` | Battery discharged today |
 | `homeLoadTodayEnergy` | Load consumption today |
 | `synchronizationType` | Grid mode: 0=full export, 1=self-use, 2=off-grid |
-| `stationTypeNew` | Plant type (see Appendix 2) |
+| `stationTypeNew` | Plant type (see Appendix 2 of the PDF) |
 
 ---
 
