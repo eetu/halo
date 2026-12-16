@@ -1643,7 +1643,7 @@ __metadata:
     lucide-react: "npm:^1.89.0"
     playwright: "npm:^1.65.2"
     react: "npm:^19.3.1"
-    react-chartjs-2: "npm:^5.3.1"
+    react-chartjs-2: "npm:^6.0.0"
     react-dom: "npm:^19.3.1"
     swr: "npm:^2.5.1"
     typescript: "npm:^7.0.2"
@@ -2436,13 +2436,13 @@ __metadata:
   languageName: node
   linkType: hard
 
-"react-chartjs-2@npm:^5.3.1":
-  version: 5.3.1
-  resolution: "react-chartjs-2@npm:5.3.1"
+"react-chartjs-2@npm:^6.0.0":
+  version: 6.0.0
+  resolution: "react-chartjs-2@npm:6.0.0"
   peerDependencies:
     chart.js: ^4.1.1
     react: ^16.8.0 || ^17.0.0 || ^18.0.0 || ^19.0.0
-  checksum: 10/889f17ac70806d13135357b0d858ec862b53783bf70ccdffd15f6d03f1a92dae5f02b5e14644136ef5df2bc2a63401642dc0a73b694f568be4f7fbcdf3a58665
+  checksum: 10/20e489cb91285d824d4f21fb5d46dc52847e1e8facca3ae0948652ef7ab100f0a09f0b8c079da95d43807e7359e2fb1bad9d6b3d0f6e81eb61962ad00a968b98
   languageName: node
   linkType: hard
 
