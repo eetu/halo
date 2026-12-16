@@ -1,5 +1,8 @@
 # FMI Open Data API Reference
 
+halo takes its weather, rain radar and solar forecast from FMI. This page lists the queries
+it makes, which parameters return data, and what the symbol codes mean.
+
 Finnish Meteorological Institute (Ilmatieteenlaitos) provides free weather data via a WFS (Web Feature Service) XML API.
 
 **No API key required.** Rate limits are generous but undocumented — cache responses (1h is appropriate).
@@ -98,11 +101,19 @@ https://opendata.fmi.fi/wfs?service=WFS&version=2.0.0&request=getFeature
 | `TotalCloudCover` | Cloud cover | % (0-100) | Always available |
 | `Humidity` | Relative humidity | % | Always available |
 | `WeatherSymbol3` | Weather symbol code | int | Always available, see mapping below |
+| `RadiationGlobalAccumulation` | Global radiation | J/m² | Accumulated since the model run began |
+| `RadiationNetSurfaceSWAccumulation` | Net shortwave radiation at the surface | J/m² | Accumulated since the model run began |
+| `RadiationSWAccumulation` | Direct shortwave radiation | J/m² | Accumulated since the model run began |
 | `Pressure` | Sea level pressure | hPa | |
 | `DewPoint` | Dew point | °C | |
 | `GeopHeight` | Geopotential height | m | |
 
 **Forecast range:** ~50 hours from current time. Valid data ends at that point — requesting beyond returns NaN.
+
+The [solar forecast](pv-forecast.md) makes a second request with the three radiation
+parameters, from 6 hours back to 64 hours ahead. FMI stamps an accumulated value at the end
+of the hour it covers, so the value at 18:00 minus the value at 17:00 is the radiation
+between 17:00 and 18:00.
 
 ---
 
@@ -156,17 +167,12 @@ windDirection = (atan2(-u, -v) * 180 / π + 360) % 360
 
 ---
 
-### 4. Edited Forecast (Scandinavia)
+## Other FMI Services Used by halo
 
-**Query:** `fmi::forecast::edited::weather::scandinavia::point::timevaluepair`
-
-**Description:** Manually edited forecast by meteorologists. ~4 days, 3-hourly.
-
-**Parameters that work:** `Temperature, Pressure, Humidity, WindDirection, WindSpeedMS, DewPoint, WindUMS`
-
-**Parameters that are NaN:** `GeopHeight`
-
-**Missing:** `Precipitation1h`, `TotalCloudCover`, `WeatherSymbol3`, `WindGust`
+| Service | Used for |
+|---------|----------|
+| WMS, `https://openwms.fmi.fi/geoserver/wms` | Observed rain radar, layer `Radar:suomi_rr_eureffin`, a frame every 5 minutes |
+| Download service, `https://opendata.fmi.fi/download` | Rain forecast for the radar map: `Precipitation1h` from producer `harmonie_scandinavia_surface` as GRIB2 |
 
 ---
 
@@ -184,6 +190,18 @@ These are available but not currently used by halo:
 | `fmi::ef::stations` | Station metadata |
 
 Full list: `https://opendata.fmi.fi/wfs?service=WFS&version=2.0.0&request=describeStoredQueries`
+
+### Edited Forecast (Scandinavia)
+
+**Query:** `fmi::forecast::edited::weather::scandinavia::point::timevaluepair`
+
+**Description:** Manually edited forecast by meteorologists. ~4 days, 3-hourly.
+
+**Parameters that work:** `Temperature, Pressure, Humidity, WindDirection, WindSpeedMS, DewPoint, WindUMS`
+
+**Parameters that are NaN:** `GeopHeight`
+
+**Missing:** `Precipitation1h`, `TotalCloudCover`, `WeatherSymbol3`, `WindGust`
 
 ---
 
@@ -293,10 +311,10 @@ else → clear (1)
 
 ## Wind Chill (Apparent Temperature)
 
-For `temperature < 10°C` and `windSpeed > 0`:
+For `temperature < 10°C` and a wind of at least 4.8 km/h (1.3 m/s):
 ```
 windChill = 13.12 + 0.6215 * T - 11.37 * (W * 3.6)^0.16 + 0.3965 * T * (W * 3.6)^0.16
 ```
 Where `T` is temperature in °C and `W` is wind speed in m/s (multiply by 3.6 for km/h input to formula).
 
-For `temperature >= 10°C` or calm winds: `apparent = temperature`.
+Otherwise `apparent = temperature`. The result is never allowed above the actual temperature.

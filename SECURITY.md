@@ -11,7 +11,8 @@ exposing the app beyond the LAN.
 
 - **Network is the boundary — there is no app auth.** Every route is public by
   design: no login, no session, no forward-auth, no `DEV_AUTH`. Anyone who can
-  reach the port can read every reading and toggle every light. This is
+  reach the port can read every reading, control every light, and change the
+  motion automations on the bridge. This is
   deliberate for a wall panel, and the only thing keeping it safe is reachability:
   halo sits behind Traefik on a subdomain whose DNS record — public though it is
   (`public_dns: True` in `../raspi`) — resolves to the **LAN IP**, with no port
@@ -34,12 +35,17 @@ exposing the app beyond the LAN.
   served from `STATIC_DIR` with no user-supplied HTML anywhere in the response
   path. Worth adding if the trust model changes.
 
-- **Outbound fetches.** The backend calls fixed, config-pinned upstreams over
-  verified TLS: the Hue bridge (LAN), FMI (WFS/WMS/download), tomorrow.io,
-  SolisCloud, and the spot-price API. Base URLs come from env, not from request
-  input, so no request can steer an outbound fetch at an arbitrary host. halo is
-  deliberately **not** in `../raspi`'s `network_restrict.RESTRICTED` — unlike the
-  LAN-only siblings it needs egress for those upstreams.
+- **Outbound fetches.** The backend calls fixed, config-pinned upstreams: the
+  Hue bridge (LAN), meethue.com (to discover the bridge when
+  `HUE_BRIDGE_ADDRESS` is empty), FMI (WFS/WMS/download), tomorrow.io,
+  SolisCloud, and the spot-price API. TLS is verified for all of them except the
+  bridge, whose certificate is accepted unchecked, so someone who can intercept
+  traffic on the LAN can read `HUE_BRIDGE_USER`. Base URLs come from env, not
+  from request input, with one exception: `POST /api/hue/pair` sends its fixed
+  pairing request to whatever `bridgeIp` the caller gives, so a LAN client can
+  steer that one request at an arbitrary host. halo is deliberately **not** in
+  `../raspi`'s `network_restrict.RESTRICTED` — unlike the LAN-only siblings it
+  needs egress for those upstreams.
 
 ## Secrets
 
@@ -52,7 +58,7 @@ committed: `HUE_BRIDGE_USER`, `SOLIS_KEY_ID`, `SOLIS_KEY_SECRET`,
 
 ## Accepted risks
 
-- **Unauthenticated light control and history writes from the LAN.** Accepted:
+- **Unauthenticated light control and settings writes from the LAN.** Accepted:
   the panel exists to be tapped without a login, and the LAN is the trust
   boundary. Revisit if halo is ever exposed beyond the LAN, or if guest/IoT
   devices share the same segment.
